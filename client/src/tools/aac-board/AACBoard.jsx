@@ -40,11 +40,17 @@ const AACBoard = () => {
   // state for the sentence bar
   const [selectedWords, setSelectedWords] = useState([]);
   const { speak, stop } = useSpeech();
-  const [user, setUser] = useState('');
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('aac_user'));
+    } catch {
+      return null;
+    }
+  });
+  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(localStorage.getItem('token')));
   const [boards, setBoards] = useState([]);
   const [activeBoard, setActiveBoard] = useState(null);
   const [isBuilderMode, setIsBuilderMode] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isOpen, setIsOpen] = useState(false); // for opening the menu to choose a board
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login'); // this can be login or signup
@@ -64,9 +70,13 @@ const AACBoard = () => {
       const data = await response.json();
       setBoards(data);
 
-      const boardToSelect = selectBoardId
-        ? data.find((b) => b.id === selectBoardId)
-        : data.find((b) => b.isDefault) || data[0];
+      const findById = (id) => data.find((b) => String(b.id) === String(id));
+
+      const boardToSelect =
+        findById(selectBoardId) ||
+        findById(localStorage.getItem('aac_last_board')) ||
+        data.find((b) => !b.isDefault) || // first custom board
+        data[0];
 
       setActiveBoard(boardToSelect);
     } catch (err) {
@@ -76,6 +86,9 @@ const AACBoard = () => {
   useEffect(() => {
     fetchBoards();
   }, [isLoggedIn]);
+  useEffect(() => {
+    if (activeBoard) localStorage.setItem('aac_last_board', activeBoard.id);
+  }, [activeBoard]);
 
   // Load saved scan speed from localStorage (default: 1500ms = 1.5s)
   const [scanSpeed, setScanSpeed] = useState(() => {
@@ -91,7 +104,7 @@ const AACBoard = () => {
   };
 
   const isEditorOpen = isCreatingBoard || isBuilderMode;
-  const [isCopying, setIsCopying] = useState(false);
+  const [copyDraft, setCopyDraft] = useState(null); // unsaved copy
 
   // Connect useScanner hook
   const { isScanning, setIsScanning, mode, columns, activeRowIndex, activeTileIndex } = useScanner({
@@ -151,49 +164,29 @@ const AACBoard = () => {
     document.body.style.overflow = 'unset';
   };
 
-  const handleCopyBoard = async () => {
+  const handleCopyBoard = () => {
     if (!isLoggedIn) {
-      openAuthModal('login');
+      openAuthModal();
       return;
     }
-    if (!activeBoard || isCopying) return;
+    if (!activeBoard) return;
 
     setBoardError(null);
-    setIsCopying(true);
+    setCopyDraft({
+      title: `${activeBoard.title} (Copy)`,
+      tiles: activeBoard.tiles.map(({ label, iconName, color }) => ({
+        label,
+        iconName,
+        color,
+      })),
+    });
+    setIsCreatingBoard(true); // opens the editor, saves nothing yet
+  };
 
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('/api/aac/boards', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          title: `${activeBoard.title} (Copy)`,
-          // drop the old ids so the server creates new tiles
-          tiles: activeBoard.tiles.map(({ label, iconName, color }) => ({
-            label,
-            iconName,
-            color,
-          })),
-        }),
-      });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.message || 'Failed to copy board');
-      }
-
-      const data = await response.json();
-      await fetchBoards(data.boardId); // select the new copy
-      setIsBuilderMode(true); // open it in the editor
-    } catch (err) {
-      console.error(err);
-      setBoardError(err.message);
-    } finally {
-      setIsCopying(false);
-    }
+  const handleCancelCreate = () => {
+    setBoardError(null);
+    setCopyDraft(null);
+    setIsCreatingBoard(false);
   };
 
   const handleSaveBoard = async (title, tiles) => {
@@ -278,6 +271,7 @@ const AACBoard = () => {
 
       const data = await response.json();
       await fetchBoards(data.boardId); // freshly fetch boards after a new board creation
+      setCopyDraft(null);
       setIsCreatingBoard(false);
     } catch (err) {
       console.error(err);
@@ -291,6 +285,7 @@ const AACBoard = () => {
 
   const handleLogOut = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('aac_user');
     setIsProfileMenuOpen(false);
     setUser(null);
     setIsLoggedIn(false);
@@ -436,14 +431,9 @@ const AACBoard = () => {
           </div>
 
           {activeBoard?.isDefault ? (
-            <button
-              type="button"
-              className="copy-btn"
-              onClick={handleCopyBoard}
-              disabled={isCopying}
-            >
+            <button type="button" className="copy-btn" onClick={handleCopyBoard}>
               <Copy size={18} aria-hidden="true" />
-              <span>{isCopying ? 'Copying...' : 'Make a Copy to Edit'}</span>
+              <span>Make a Copy to Edit</span>
             </button>
           ) : (
             <div className="board-action-btns">
@@ -470,11 +460,11 @@ const AACBoard = () => {
       {isEditorOpen ? (
         <BoardBuilder
           key={isBuilderMode ? activeBoard.id : 'new'}
-          initialTitle={isBuilderMode ? activeBoard.title : ''}
-          initialTiles={isBuilderMode ? activeBoard.tiles : []}
+          initialTitle={isBuilderMode ? activeBoard.title : copyDraft?.title || ''}
+          initialTiles={isBuilderMode ? activeBoard.tiles : copyDraft?.tiles || []}
           saveLabel={isBuilderMode ? 'Save Changes' : 'Save Board'}
           onSave={isBuilderMode ? handleSaveBoard : handleCreateBoard}
-          onCancel={isBuilderMode ? handleCancelEdit : () => setIsCreatingBoard(false)}
+          onCancel={isBuilderMode ? handleCancelEdit : handleCancelCreate}
         />
       ) : (
         <main className="tiles-grid" aria-label="Communication Tiles">
@@ -517,6 +507,7 @@ const AACBoard = () => {
         isOpen={isAuthModalOpen}
         onClose={closeAuthModal}
         onLoginSuccess={(userData) => {
+          localStorage.setItem('aac_user', JSON.stringify(userData));
           setUser(userData);
           setIsLoggedIn(true);
         }}
