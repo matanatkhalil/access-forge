@@ -4,26 +4,42 @@ import { Plus, Trash2 } from 'lucide-react';
 import './BoardBuilder.css';
 import { ICON_OPTIONS } from './iconOptions';
 
-const BoardBuilder = ({ onCancel, onSave }) => {
-  const [title, setTitle] = useState('');
-  const [draftTiles, setDraftTiles] = useState([]);
+let keyCounter = 0;
+const makeKey = () => `draft-${keyCounter++}`;
+
+const BoardBuilder = ({
+  onCancel,
+  onSave,
+  initialTitle = '',
+  initialTiles = [],
+  saveLabel = 'Save Board',
+}) => {
+  const [title, setTitle] = useState(initialTitle);
+  const [draftTiles, setDraftTiles] = useState(() =>
+    initialTiles.map((t) => ({ ...t, _key: makeKey() }))
+  );
   const [editingIndex, setEditingIndex] = useState(null);
   const [validationError, setValidationError] = useState(null);
 
   const addBlankTile = () => {
-    setDraftTiles((prev) => {
-      setEditingIndex(prev.length);
-      return [...prev, { label: '', iconName: '', color: '#ffffff' }];
-    });
+    setDraftTiles((prev) => [
+      ...prev,
+      { _key: makeKey(), label: '', iconName: '', color: '#ffffff' },
+    ]);
+    setEditingIndex(draftTiles.length);
   };
 
   const updateTile = (index, updatedTile) => {
-    setDraftTiles((prev) => prev.map((t, i) => (i === index ? updatedTile : t)));
+    // merge, so id and _key are preserved
+    setDraftTiles((prev) => prev.map((t, i) => (i === index ? { ...t, ...updatedTile } : t)));
   };
 
   const removeTile = (index) => {
     setDraftTiles((prev) => prev.filter((_, i) => i !== index));
-    setEditingIndex((prev) => (prev === index ? null : prev));
+    setEditingIndex((prev) => {
+      if (prev === null || prev === index) return null;
+      return prev > index ? prev - 1 : prev; // indexes shift after a deletion
+    });
   };
 
   const handleSave = () => {
@@ -46,7 +62,10 @@ const BoardBuilder = ({ onCancel, onSave }) => {
       return;
     }
     setValidationError(null);
-    onSave(title, draftTiles);
+    onSave(
+      title.trim(),
+      draftTiles.map(({ _key, ...tile }) => tile)
+    );
   };
 
   return (
@@ -61,6 +80,7 @@ const BoardBuilder = ({ onCancel, onSave }) => {
 
       {editingIndex !== null && draftTiles[editingIndex] && (
         <TileEditor
+          key={draftTiles[editingIndex]._key}
           tile={draftTiles[editingIndex]}
           onSave={(updatedTile) => {
             updateTile(editingIndex, updatedTile);
@@ -75,7 +95,7 @@ const BoardBuilder = ({ onCancel, onSave }) => {
         {draftTiles.map((tile, index) => {
           const IconComponent = ICON_OPTIONS[tile.iconName];
           return (
-            <div key={index} className="tile-button-wrapper">
+            <div key={tile._key} className="tile-button-wrapper">
               <button
                 type="button"
                 className={`tile-button ${editingIndex === index ? 'is-editing' : ''}`}
@@ -109,7 +129,7 @@ const BoardBuilder = ({ onCancel, onSave }) => {
         )}
         <div className="builder-actions-buttons">
           <button type="button" className="save-btn" onClick={handleSave}>
-            Save Board
+            {saveLabel}
           </button>
           <button type="button" className="cancel-btn" onClick={onCancel}>
             Cancel

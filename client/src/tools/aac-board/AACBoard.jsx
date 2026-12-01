@@ -34,20 +34,7 @@ import './AACBoard.css';
 import AuthModal from '../../components/AuthModal';
 import BoardBuilder from './BoardBuilder';
 
-const ICON_MAP = {
-  Utensils,
-  GlassWater,
-  Hand,
-  Check,
-  OctagonX,
-  Plus,
-  Heart,
-  Smile,
-  X,
-  ArrowRight,
-  HeartHandshake,
-  ThumbsUp,
-};
+import { ICON_OPTIONS } from './iconOptions';
 
 const AACBoard = () => {
   // state for the sentence bar
@@ -103,11 +90,14 @@ const AACBoard = () => {
     speak(label);
   };
 
+  const isEditorOpen = isCreatingBoard || isBuilderMode;
+  const [isCopying, setIsCopying] = useState(false);
+
   // Connect useScanner hook
   const { isScanning, setIsScanning, mode, columns, activeRowIndex, activeTileIndex } = useScanner({
     totalItems: activeBoard?.tiles?.length || 0,
     scanSpeed,
-    disabled: isCreatingBoard,
+    disabled: isEditorOpen,
     onSelectTile: (selectedIndex) => {
       const tile = activeBoard?.tiles?.[selectedIndex];
       if (tile) {
@@ -117,10 +107,8 @@ const AACBoard = () => {
   });
 
   useEffect(() => {
-    if (isCreatingBoard) {
-      setIsScanning(false);
-    }
-  }, [isCreatingBoard, setIsScanning]);
+    if (isEditorOpen) setIsScanning(false);
+  }, [isEditorOpen, setIsScanning]);
 
   const handleSpeedChange = (e) => {
     const newSpeed = Number(e.target.value);
@@ -163,16 +151,82 @@ const AACBoard = () => {
     document.body.style.overflow = 'unset';
   };
 
-  const handleCopyBoard = () => {
-    // code
+  const handleCopyBoard = async () => {
+    if (!isLoggedIn) {
+      openAuthModal('login');
+      return;
+    }
+    if (!activeBoard || isCopying) return;
+
+    setBoardError(null);
+    setIsCopying(true);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('/api/aac/boards', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: `${activeBoard.title} (Copy)`,
+          // drop the old ids so the server creates new tiles
+          tiles: activeBoard.tiles.map(({ label, iconName, color }) => ({
+            label,
+            iconName,
+            color,
+          })),
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || 'Failed to copy board');
+      }
+
+      const data = await response.json();
+      await fetchBoards(data.boardId); // select the new copy
+      setIsBuilderMode(true); // open it in the editor
+    } catch (err) {
+      console.error(err);
+      setBoardError(err.message);
+    } finally {
+      setIsCopying(false);
+    }
   };
 
-  const handleSaveBoard = () => {
-    // code
+  const handleSaveBoard = async (title, tiles) => {
+    if (!activeBoard || activeBoard.isDefault) return;
+    setBoardError(null);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`/api/aac/boards/${activeBoard.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ title, tiles }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.message || 'Failed to save changes');
+      }
+
+      await fetchBoards(activeBoard.id); // reload and stay on this board
+      setIsBuilderMode(false);
+    } catch (err) {
+      console.error(err);
+      setBoardError(err.message); // editor stays open, so edits aren't lost
+    }
   };
 
   const handleCancelEdit = () => {
-    // code
+    setBoardError(null);
+    setIsBuilderMode(false); // unmounting BoardBuilder discards the draft
   };
 
   const handleDeleteBoard = async () => {
@@ -244,10 +298,7 @@ const AACBoard = () => {
 
   return (
     <section className="aac-board" aria-label="AAC Communication Board">
-      <div
-        className={isCreatingBoard ? 'page-chrome is-locked' : 'page-chrome'}
-        inert={isCreatingBoard}
-      >
+      <div className={isEditorOpen ? 'page-chrome is-locked' : 'page-chrome'} inert={isEditorOpen}>
         <header className="header-section">
           <button
             type="button"
@@ -385,22 +436,15 @@ const AACBoard = () => {
           </div>
 
           {activeBoard?.isDefault ? (
-            <button type="button" className="copy-btn" onClick={handleCopyBoard}>
+            <button
+              type="button"
+              className="copy-btn"
+              onClick={handleCopyBoard}
+              disabled={isCopying}
+            >
               <Copy size={18} aria-hidden="true" />
-              <span>Make a Copy to Edit</span>
+              <span>{isCopying ? 'Copying...' : 'Make a Copy to Edit'}</span>
             </button>
-          ) : isBuilderMode ? (
-            <div className="builder-active-actions">
-              <button type="button" className="save-btn" onClick={handleSaveBoard}>
-                <Check size={18} aria-hidden="true" />
-                <span>Save Changes</span>
-              </button>
-
-              <button type="button" className="cancel-btn" onClick={handleCancelEdit}>
-                <X size={18} aria-hidden="true" />
-                <span>Cancel</span>
-              </button>
-            </div>
           ) : (
             <div className="board-action-btns">
               <button type="button" className="edit-btn" onClick={() => setIsBuilderMode(true)}>
@@ -417,18 +461,26 @@ const AACBoard = () => {
       </div>
 
       {/* Tile Grid */}
-      {isCreatingBoard ? (
+      {boardError && (
+        <p className="validation-error" role="alert">
+          {boardError}
+        </p>
+      )}
+
+      {isEditorOpen ? (
         <BoardBuilder
-          onCancel={() => setIsCreatingBoard(false)}
-          onSave={(title, tiles) => {
-            handleCreateBoard(title, tiles); // existing POST endpoint
-          }}
+          key={isBuilderMode ? activeBoard.id : 'new'}
+          initialTitle={isBuilderMode ? activeBoard.title : ''}
+          initialTiles={isBuilderMode ? activeBoard.tiles : []}
+          saveLabel={isBuilderMode ? 'Save Changes' : 'Save Board'}
+          onSave={isBuilderMode ? handleSaveBoard : handleCreateBoard}
+          onCancel={isBuilderMode ? handleCancelEdit : () => setIsCreatingBoard(false)}
         />
       ) : (
         <main className="tiles-grid" aria-label="Communication Tiles">
           {(activeBoard?.tiles || []).map((tile, index) => {
             // Look up icon dynamically based on iconName string
-            const IconComponent = ICON_MAP[tile.iconName];
+            const IconComponent = ICON_OPTIONS[tile.iconName];
 
             // Calculate grid coordinates for scanning indicators
             const tileRow = Math.floor(index / columns);
