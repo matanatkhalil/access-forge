@@ -11,6 +11,10 @@ const __dirname = path.dirname(__filename);
 // Point to the root .env (one folder up from /server)
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET must be set');
+}
+
 import pool from './db/db.js';
 import boardsRouter from './routes/boards.js'; // Import AAC boards router
 import authRouter from './routes/auth.js';

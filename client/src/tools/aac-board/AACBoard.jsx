@@ -310,7 +310,7 @@ const AACBoard = () => {
           </button>
 
           {isOpen && (
-            <div className="board-dropdown-menu" role="menu">
+            <div className="board-dropdown-menu">
               {boards.map((b) => (
                 <button
                   key={b.id}

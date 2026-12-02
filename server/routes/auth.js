@@ -48,7 +48,7 @@ router.post('/auth/register', async (req, res) => {
     );
     // Send a success response
     const newUser = result.rows[0];
-    const token = jwt.sign({ userId: newUser.id }, process.env.JWT_SECRET || 'fallback_secret', {
+    const token = jwt.sign({ userId: newUser.id }, process.env.JWT_SECRET, {
       expiresIn: '24h',
     });
 
@@ -81,7 +81,7 @@ router.post('/auth/login', async (req, res) => {
       return res.status(400).json({ message: 'Invalid credentials.' });
     }
 
-    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET || 'fallback_secret', {
+    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
       expiresIn: '24h',
     });
 
