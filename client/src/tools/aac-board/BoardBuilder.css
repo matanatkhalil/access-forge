@@ -79,6 +79,7 @@
 .tile-label-text {
   font-weight: 700;
   font-size: 1.15rem;
+  overflow-wrap: anywhere;
 }
 
 .validation-error {

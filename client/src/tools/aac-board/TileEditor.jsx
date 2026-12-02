@@ -31,6 +31,7 @@ const TileEditor = ({ tile, onSave, onCancel, onDelete }) => {
         onChange={(e) => setLabel(e.target.value)}
         placeholder="Tile label"
         aria-label="Tile label"
+        autoFocus
       />
 
       <div className="icon-picker" role="group" aria-label="Choose an icon">

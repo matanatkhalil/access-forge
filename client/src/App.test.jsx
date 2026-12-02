@@ -97,7 +97,7 @@ describe('AACBoard', () => {
     const eatBtn = await screen.findByRole('button', { name: /^eat$/i });
     fireEvent.click(eatBtn);
 
-    const sentenceDisplay = screen.getByRole('status');
+    const sentenceDisplay = screen.getByText('Eat', { selector: '.sentence-display' });
     expect(sentenceDisplay).toHaveTextContent('Eat');
   });
 });

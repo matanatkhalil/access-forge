@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import TileEditor from './TileEditor';
 import { Plus, Trash2 } from 'lucide-react';
 import './BoardBuilder.css';
@@ -20,12 +20,26 @@ const BoardBuilder = ({
   );
   const [editingIndex, setEditingIndex] = useState(null);
   const [validationError, setValidationError] = useState(null);
+  const tileButtonRefs = useRef(new Map());
+  const addTileButtonRef = useRef(null);
+  const pendingTileFocusRef = useRef(null);
+
+  useEffect(() => {
+    if (editingIndex !== null || !pendingTileFocusRef.current) return;
+
+    const key = pendingTileFocusRef.current;
+    if (key === 'add-tile') {
+      addTileButtonRef.current?.focus();
+    } else {
+      tileButtonRefs.current.get(key)?.focus();
+    }
+    pendingTileFocusRef.current = null;
+  }, [draftTiles, editingIndex]);
 
   const addBlankTile = () => {
-    setDraftTiles((prev) => [
-      ...prev,
-      { _key: makeKey(), label: '', iconName: '', color: '#ffffff' },
-    ]);
+    const newTile = { _key: makeKey(), label: '', iconName: '', color: '#ffffff' };
+    pendingTileFocusRef.current = newTile._key;
+    setDraftTiles((prev) => [...prev, newTile]);
     setEditingIndex(draftTiles.length);
   };
 
@@ -35,6 +49,8 @@ const BoardBuilder = ({
   };
 
   const removeTile = (index) => {
+    const nextTile = draftTiles[index + 1] || draftTiles[index - 1];
+    pendingTileFocusRef.current = nextTile?._key || 'add-tile';
     setDraftTiles((prev) => prev.filter((_, i) => i !== index));
     setEditingIndex((prev) => {
       if (prev === null || prev === index) return null;
@@ -76,6 +92,7 @@ const BoardBuilder = ({
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Board title"
         aria-label="Board title"
+        autoFocus
       />
 
       {editingIndex !== null && draftTiles[editingIndex] && (
@@ -99,7 +116,14 @@ const BoardBuilder = ({
               <button
                 type="button"
                 className={`tile-button ${editingIndex === index ? 'is-editing' : ''}`}
-                onClick={() => setEditingIndex(index)}
+                ref={(element) => {
+                  if (element) tileButtonRefs.current.set(tile._key, element);
+                  else tileButtonRefs.current.delete(tile._key);
+                }}
+                onClick={() => {
+                  pendingTileFocusRef.current = tile._key;
+                  setEditingIndex(index);
+                }}
               >
                 {IconComponent && <IconComponent size={36} color={tile.color} aria-hidden="true" />}
                 <span className="tile-label-text">{tile.label || 'Untitled'}</span>
@@ -115,7 +139,12 @@ const BoardBuilder = ({
             </div>
           );
         })}
-        <button type="button" className="tile-button add-tile-btn" onClick={addBlankTile}>
+        <button
+          ref={addTileButtonRef}
+          type="button"
+          className="tile-button add-tile-btn"
+          onClick={addBlankTile}
+        >
           <Plus size={36} aria-hidden="true" />
           <span>Add Tile</span>
         </button>

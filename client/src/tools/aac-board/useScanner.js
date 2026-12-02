@@ -85,21 +85,18 @@ export const useScanner = ({
   // keyboard listener for Switch (Space or Enter)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (disabled) return;
-      if (e.code === 'Space' || e.key === 'Enter') {
-        // If user is focused on a toolbar or control button, let native keyboard click happen
-        const isFocusedOnControl = e.target.closest('.scanner-toolbar, .sentence-controls');
-        if (isFocusedOnControl) {
-          return; // Exit early and let native button onClick trigger
-        }
+      if (disabled || !isScanning || (e.code !== 'Space' && e.key !== 'Enter')) return;
 
-        e.preventDefault(); // Stop page scrolling
-        if (!isScanning) {
-          setIsScanning(true);
-        } else {
-          handleSwitchPress();
-        }
-      }
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      const isInteractive = target.closest(
+        'button, a, input, select, textarea, [contenteditable="true"]'
+      );
+      if (isInteractive && !target.closest('.tiles-grid')) return;
+
+      e.preventDefault();
+      handleSwitchPress();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);

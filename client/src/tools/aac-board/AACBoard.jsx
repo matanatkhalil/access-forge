@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Utensils,
   GlassWater,
@@ -58,6 +58,14 @@ const AACBoard = () => {
   const [isCreatingBoard, setIsCreatingBoard] = useState(false);
   const [boardError, setBoardError] = useState(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const boardOptionsRef = useRef(null);
+  const profileButtonRef = useRef(null);
+  const loginButtonRef = useRef(null);
+  const editorTriggerRef = useRef(null);
+  const wasEditorOpenRef = useRef(false);
+  const authTriggerRef = useRef(null);
+  const wasAuthModalOpenRef = useRef(false);
+  const wasLoggedInRef = useRef(isLoggedIn);
 
   const fetchBoards = async (selectBoardId = null) => {
     try {
@@ -106,6 +114,33 @@ const AACBoard = () => {
   const isEditorOpen = isCreatingBoard || isBuilderMode;
   const [copyDraft, setCopyDraft] = useState(null); // unsaved copy
 
+  useEffect(() => {
+    if (wasEditorOpenRef.current && !isEditorOpen) {
+      editorTriggerRef.current?.focus();
+      editorTriggerRef.current = null;
+    }
+    wasEditorOpenRef.current = isEditorOpen;
+  }, [isEditorOpen]);
+
+  useEffect(() => {
+    if (wasAuthModalOpenRef.current && !isAuthModalOpen) {
+      if (authTriggerRef.current?.isConnected) {
+        authTriggerRef.current.focus();
+      } else {
+        profileButtonRef.current?.focus();
+      }
+      authTriggerRef.current = null;
+    }
+    wasAuthModalOpenRef.current = isAuthModalOpen;
+  }, [isAuthModalOpen]);
+
+  useEffect(() => {
+    if (wasLoggedInRef.current && !isLoggedIn) {
+      loginButtonRef.current?.focus();
+    }
+    wasLoggedInRef.current = isLoggedIn;
+  }, [isLoggedIn]);
+
   // Connect useScanner hook
   const { isScanning, setIsScanning, mode, columns, activeRowIndex, activeTileIndex } = useScanner({
     totalItems: activeBoard?.tiles?.length || 0,
@@ -118,6 +153,8 @@ const AACBoard = () => {
       }
     },
   });
+  const totalRows = Math.ceil((activeBoard?.tiles?.length || 0) / columns);
+  const activeScanTile = activeBoard?.tiles?.[activeRowIndex * columns + (activeTileIndex || 0)];
 
   useEffect(() => {
     if (isEditorOpen) setIsScanning(false);
@@ -142,20 +179,22 @@ const AACBoard = () => {
     speak(selectedWords.join(' '));
   };
 
-  const openAuthModal = (mode = 'login') => {
+  const openAuthModal = (mode = 'login', trigger = document.activeElement) => {
     setAuthError(null); // clean any past errors
     setAuthMode(mode); // Always default to login view when opened from header
+    authTriggerRef.current = trigger instanceof HTMLElement ? trigger : null;
     setIsAuthModalOpen(true);
 
     // prevent scrolling on the background while the modal is open
     document.body.style.overflow = 'hidden';
   };
 
-  const handleNewBoardClick = () => {
+  const handleNewBoardClick = (event) => {
     if (isLoggedIn) {
+      editorTriggerRef.current = event.currentTarget;
       setIsCreatingBoard(true);
     } else {
-      openAuthModal('login');
+      openAuthModal('login', event.currentTarget);
     }
   };
 
@@ -164,14 +203,15 @@ const AACBoard = () => {
     document.body.style.overflow = 'unset';
   };
 
-  const handleCopyBoard = () => {
+  const handleCopyBoard = (event) => {
     if (!isLoggedIn) {
-      openAuthModal();
+      openAuthModal('login', event.currentTarget);
       return;
     }
     if (!activeBoard) return;
 
     setBoardError(null);
+    editorTriggerRef.current = event.currentTarget;
     setCopyDraft({
       title: `${activeBoard.title} (Copy)`,
       tiles: activeBoard.tiles.map(({ label, iconName, color }) => ({
@@ -280,7 +320,18 @@ const AACBoard = () => {
   };
 
   const handleProfileBtn = () => {
+    setIsOpen(false);
     setIsProfileMenuOpen((prev) => !prev);
+  };
+
+  const closeBoardOptions = () => {
+    setIsOpen(false);
+    boardOptionsRef.current?.focus();
+  };
+
+  const closeProfileMenu = () => {
+    setIsProfileMenuOpen(false);
+    profileButtonRef.current?.focus();
   };
 
   const handleLogOut = () => {
@@ -296,9 +347,20 @@ const AACBoard = () => {
       <div className={isEditorOpen ? 'page-chrome is-locked' : 'page-chrome'} inert={isEditorOpen}>
         <header className="header-section">
           <button
+            ref={boardOptionsRef}
             type="button"
             className="board-options"
-            onClick={() => setIsOpen((prev) => !prev)}
+            aria-expanded={isOpen}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && isOpen) {
+                event.preventDefault();
+                closeBoardOptions();
+              }
+            }}
+            onClick={() => {
+              setIsProfileMenuOpen(false);
+              setIsOpen((prev) => !prev);
+            }}
           >
             <LayoutGrid size={18} aria-hidden="true" />
             <span>{activeBoard?.title || 'Select Board'}</span>
@@ -310,14 +372,24 @@ const AACBoard = () => {
           </button>
 
           {isOpen && (
-            <div className="board-dropdown-menu">
+            <div
+              className="board-dropdown-menu"
+              role="group"
+              aria-label="Choose a board"
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  closeBoardOptions();
+                }
+              }}
+            >
               {boards.map((b) => (
                 <button
                   key={b.id}
                   type="button"
                   onClick={() => {
                     setActiveBoard(b);
-                    setIsOpen(false);
+                    closeBoardOptions();
                   }}
                 >
                   {b.title}
@@ -334,18 +406,32 @@ const AACBoard = () => {
             {isLoggedIn ? (
               <>
                 <button
+                  ref={profileButtonRef}
                   type="button"
                   className="user-profile-btn"
                   onClick={handleProfileBtn}
                   aria-expanded={isProfileMenuOpen}
-                  aria-haspopup="true"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && isProfileMenuOpen) {
+                      event.preventDefault();
+                      closeProfileMenu();
+                    }
+                  }}
                 >
                   <User size={18} aria-hidden="true" />
                   <span>{user?.name || 'Account'}</span>
                 </button>
 
                 {isProfileMenuOpen && (
-                  <div className="profile-dropdown" role="menu">
+                  <div
+                    className="profile-dropdown"
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        event.preventDefault();
+                        closeProfileMenu();
+                      }
+                    }}
+                  >
                     <div className="profile-header">
                       <p className="profile-user-name">{user?.name || 'User'}</p>
                       <p className="profile-user-email">{user?.email || 'email@example.com'}</p>
@@ -353,12 +439,7 @@ const AACBoard = () => {
 
                     <div className="dropdown-divider" />
 
-                    <button
-                      type="button"
-                      className="logout-btn"
-                      onClick={handleLogOut}
-                      role="menuitem"
-                    >
+                    <button type="button" className="logout-btn" onClick={handleLogOut}>
                       <LogOut size={16} aria-hidden="true" />
                       <span>Log Out</span>
                     </button>
@@ -366,7 +447,12 @@ const AACBoard = () => {
                 )}
               </>
             ) : (
-              <button type="button" className="login-btn" onClick={() => openAuthModal('login')}>
+              <button
+                ref={loginButtonRef}
+                type="button"
+                className="login-btn"
+                onClick={(event) => openAuthModal('login', event.currentTarget)}
+              >
                 <LogIn size={18} aria-hidden="true" />
                 <span>Log In</span>
               </button>
@@ -437,7 +523,14 @@ const AACBoard = () => {
             </button>
           ) : (
             <div className="board-action-btns">
-              <button type="button" className="edit-btn" onClick={() => setIsBuilderMode(true)}>
+              <button
+                type="button"
+                className="edit-btn"
+                onClick={(event) => {
+                  editorTriggerRef.current = event.currentTarget;
+                  setIsBuilderMode(true);
+                }}
+              >
                 <Pencil size={18} aria-hidden="true" />
                 <span>Edit Board</span>
               </button>
@@ -447,6 +540,13 @@ const AACBoard = () => {
               </button>
             </div>
           )}
+        </div>
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {isScanning && activeBoard?.tiles?.length
+            ? mode === 'ROW'
+              ? `Scanning row ${activeRowIndex + 1} of ${totalRows}`
+              : `Scanning tile ${activeRowIndex * columns + (activeTileIndex || 0) + 1}: ${activeScanTile?.label || 'unnamed'}`
+            : ''}
         </div>
       </div>
 
