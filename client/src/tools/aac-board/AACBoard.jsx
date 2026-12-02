@@ -33,6 +33,7 @@ import { useScanner } from './useScanner';
 import './AACBoard.css';
 import AuthModal from '../../components/AuthModal';
 import BoardBuilder from './BoardBuilder';
+import { apiUrl } from '../../api';
 
 import { ICON_OPTIONS } from './iconOptions';
 
@@ -72,7 +73,7 @@ const AACBoard = () => {
       const token = localStorage.getItem('token');
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const response = await fetch('/api/aac/boards', { headers });
+      const response = await fetch(apiUrl('/api/aac/boards'), { headers });
       if (!response.ok) throw new Error('Failed to fetch boards');
 
       const data = await response.json();
@@ -235,7 +236,7 @@ const AACBoard = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`/api/aac/boards/${activeBoard.id}`, {
+      const response = await fetch(apiUrl(`/api/aac/boards/${activeBoard.id}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -271,7 +272,7 @@ const AACBoard = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`/api/aac/boards/${activeBoard.id}`, {
+      const response = await fetch(apiUrl(`/api/aac/boards/${activeBoard.id}`), {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -295,7 +296,7 @@ const AACBoard = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('/api/aac/boards', {
+      const response = await fetch(apiUrl('/api/aac/boards'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

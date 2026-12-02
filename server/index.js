@@ -21,8 +21,12 @@ import authRouter from './routes/auth.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-app.use(cors());
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 // Health Check Route
@@ -38,7 +42,7 @@ app.get('/health', (_req, res) => {
 app.use('/api/aac', boardsRouter);
 app.use('/api', authRouter);
 
-app.listen(PORT, async () => {
+app.listen(PORT, '0.0.0.0', async () => {
   console.log(`Server running on http://localhost:${PORT}`);
 
   try {
