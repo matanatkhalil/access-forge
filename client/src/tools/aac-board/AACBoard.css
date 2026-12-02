@@ -83,13 +83,6 @@
   border-color: #cbd5e1;
 }
 
-.tiles-grid {
-  display: grid;
-  /* Default Mobile: 2 columns (2 x 6 grid) */
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-}
-
 .tile-button {
   display: flex;
   flex-direction: column;
@@ -133,20 +126,29 @@
   font-weight: 700;
   color: #0f172a;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
-/* Tablet: 3 columns (3 x 4 grid) */
+.tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+}
+
 @media (min-width: 500px) {
   .tiles-grid {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
-/* Desktop: 6 columns (6 x 2 grid) */
 @media (min-width: 1024px) {
   .tiles-grid {
     grid-template-columns: repeat(6, 1fr);
   }
+}
+
+.tiles-grid > * {
+  min-width: 0;
 }
 
 .scanner-toolbar {
@@ -248,4 +250,243 @@
   transform: scale(1.05);
   z-index: 10;
   box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.25);
+}
+
+.scan-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.header-section {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  position: relative;
+}
+
+.board-options,
+.board-creation,
+.user-profile-btn,
+.login-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.board-options,
+.board-creation,
+.user-profile-btn {
+  color: #334155;
+  background-color: #ffffff;
+  border: 2px solid #cbd5e1;
+}
+
+.board-options:hover,
+.board-creation:hover,
+.user-profile-btn:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.login-btn {
+  color: #ffffff;
+  background-color: #2563eb;
+  border: 2px solid #1d4ed8;
+  margin-left: auto;
+}
+
+.login-btn:hover {
+  background-color: #1d4ed8;
+}
+
+.board-options:focus-visible,
+.board-creation:focus-visible,
+.user-profile-btn:focus-visible,
+.login-btn:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.builder-active-actions,
+.board-action-btns {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.copy-btn,
+.save-btn,
+.cancel-btn,
+.edit-btn,
+.delete-board-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  background-color: #ffffff;
+  transition: all 0.15s ease-in-out;
+}
+
+.copy-btn,
+.edit-btn,
+.cancel-btn {
+  color: #334155;
+  border: 2px solid #cbd5e1;
+}
+
+.copy-btn:hover,
+.edit-btn:hover,
+.cancel-btn:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.save-btn {
+  color: #11833b;
+  border: 2px solid #108f3f;
+}
+
+.save-btn:hover {
+  background-color: #dcfce7;
+}
+
+.delete-board-btn {
+  color: #dc2626;
+  border: 2px solid #dc2626;
+}
+
+.delete-board-btn:hover {
+  background-color: #fee2e2;
+}
+
+.copy-btn:focus-visible,
+.cancel-btn:focus-visible,
+.edit-btn:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.save-btn:focus-visible {
+  outline: 3px solid #16a34a;
+  outline-offset: 2px;
+}
+
+.delete-board-btn:focus-visible {
+  outline: 3px solid #dc2626;
+  outline-offset: 2px;
+}
+
+.nav-auth-container {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 12px;
+  z-index: 100;
+}
+
+.profile-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-user-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #0f172a;
+  margin: 0;
+}
+
+.profile-user-email {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0;
+  word-break: break-all;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background-color: #e2e8f0;
+  margin: 10px 0;
+}
+
+.logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.logout-btn:hover {
+  background-color: #fef2f2;
+}
+
+.user-profile-btn {
+  margin-left: auto;
+}
+
+.board-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  margin-top: 4px;
+}
+
+.board-dropdown-menu button {
+  text-align: left;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.board-dropdown-menu button:hover {
+  background: #f3f4f6;
+}
+
+.page-chrome.is-locked {
+  opacity: 0.5;
+  pointer-events: none;
 }
