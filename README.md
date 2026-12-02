@@ -38,15 +38,15 @@ access-forge/
 
 ## Tech Stack
 
-| Layer    | Technology                                        |
-| -------- | ------------------------------------------------- |
-| Frontend | React + JavaScript (TypeScript migration planned) |
-| Styling  | Tailwind CSS                                      |
-| Backend  | Node.js + Express                                 |
-| Database | PostgreSQL (Dockerized for development)           |
-| Testing  | Vitest + React Testing Library                    |
-| Linting  | ESLint + Prettier                                 |
-| Hosting  | Vercel (frontend) + Railway or Render (backend)   |
+| Layer    | Technology                                                  |
+| -------- | ----------------------------------------------------------- |
+| Frontend | React + JavaScript (TypeScript migration planned)           |
+| Styling  | Tailwind CSS                                                |
+| Backend  | Node.js + Express                                           |
+| Database | PostgreSQL (Dockerized for development)                     |
+| Testing  | Vitest + React Testing Library                              |
+| Linting  | ESLint + Prettier                                           |
+| Hosting  | Netlify (frontend) + Render (backend) + Supabase (database) |
 
 ## Getting Started
 
@@ -89,3 +89,10 @@ cd .. && npm run dev
 | `npm run format`       | Formats code with Prettier       |
 | `npm run format:check` | Checks formatting without fixing |
 | `npm test`             | Runs the test suite              |
+
+## Deployment Configuration
+
+- Frontend deployed on Netlify.
+- Backend deployed on Render.
+- PostgreSQL database hosted on Supabase.
+- Render's `DATABASE_URL` environment variable is configured with the Supabase PostgreSQL connection string.
