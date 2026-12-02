@@ -420,6 +420,7 @@
   font-size: 0.95rem;
   color: #0f172a;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .profile-user-email {
@@ -505,6 +506,7 @@
   }
 
   .board-options span {
+    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -535,6 +537,11 @@
   .nav-auth-container > .login-btn,
   .nav-auth-container > .user-profile-btn {
     max-width: 100%;
+  }
+
+  .profile-dropdown {
+    box-sizing: border-box;
+    max-width: calc(100vw - 3rem);
   }
 
   .user-profile-btn span {
