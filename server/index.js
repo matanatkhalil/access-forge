@@ -30,12 +30,26 @@ app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 // Health Check Route
-app.get('/health', (_req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    message: 'Access Forge Server is healthy',
-    environment: process.env.NODE_ENV,
-  });
+app.get('/health', async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+
+    res.status(200).json({
+      status: 'ok',
+      message: 'Access Forge Server is healthy',
+      database: 'connected',
+      environment: process.env.NODE_ENV,
+    });
+  } catch (error) {
+    console.error('Health check failed:', error.message);
+
+    res.status(503).json({
+      status: 'error',
+      message: 'Database connection failed',
+      database: 'disconnected',
+      environment: process.env.NODE_ENV,
+    });
+  }
 });
 
 // AAC Board Routes
